@@ -104,7 +104,7 @@ const ModCalendario = (() => {
       if (b.dataset.evdel) {
         const ev = DB.get('eventos', b.dataset.evdel);
         close();
-        UI.confirm(`¿Eliminar el evento <b>${U.esc(ev.titulo)}</b>?`, () => { DB.remove('eventos', ev.id); UI.toast('Evento eliminado'); });
+        UI.confirm(`¿Eliminar el evento <b>${U.esc(ev.titulo)}</b>?`, () => { DB.remove('eventos', ev.id); L.log('Calendario', 'Baja', `Evento "${ev.titulo}" del ${U.fdate(ev.fecha)} eliminado`); UI.toast('Evento eliminado'); });
       }
     });
   }
@@ -115,7 +115,7 @@ const ModCalendario = (() => {
       { name: 'fecha', label: 'Fecha', type: 'date', required: true },
       { name: 'hora', label: 'Hora', type: 'time' },
       { name: 'tipo', label: 'Tipo', type: 'select', options: L.TIPOS_EVENTO },
-      { name: 'clienteId', label: 'Cliente (opcional)', type: 'select', placeholder: 'Ninguno', options: DB.all('clientes').map(c => ({ value: c.id, label: c.nombre })) },
+      { name: 'clienteId', label: 'Cliente (opcional)', type: 'select', placeholder: 'Ninguno', options: L.clientesActivos(rec && rec.clienteId).map(c => ({ value: c.id, label: c.nombre })) },
       { name: 'notas', label: 'Notas', type: 'textarea', full: true }
     ];
     UI.modal({
@@ -125,6 +125,7 @@ const ModCalendario = (() => {
         const o = UI.read(form, fields);
         if (rec) o.id = rec.id;
         DB.save('eventos', o);
+        L.log('Calendario', rec ? 'Cambio' : 'Alta', `Evento "${o.titulo}" del ${U.fdate(o.fecha)} ${rec ? 'modificado' : 'agendado'}`);
         UI.toast('Evento guardado');
       }
     });

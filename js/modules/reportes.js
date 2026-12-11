@@ -142,7 +142,7 @@ const ModReportes = (() => {
             <select data-k="tipo">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${k === state.tipo ? 'selected' : ''}>${U.esc(v.label)}</option>`).join('')}</select>
           </label>
           ${t.cliente ? `<label class="field full"><span>Cliente <span class="req">*</span></span>
-            <select data-k="clienteId"><option value="">Selecciona...</option>${clientes.map(c => `<option value="${c.id}" ${c.id === state.clienteId ? 'selected' : ''}>${U.esc(c.nombre)}</option>`).join('')}</select></label>` : ''}
+            <select data-k="clienteId"><option value="">Selecciona...</option>${clientes.map(c => `<option value="${c.id}" ${c.id === state.clienteId ? 'selected' : ''}>${U.esc(c.nombre)}${c.eliminado ? ' (eliminado)' : ''}</option>`).join('')}</select></label>` : ''}
           ${t.periodo ? `
             <label class="field">Desde<input type="date" data-k="desde" value="${state.desde}"></label>
             <label class="field">Hasta<input type="date" data-k="hasta" value="${state.hasta}"></label>
@@ -197,6 +197,7 @@ const ModReportes = (() => {
       if (rep.error) { UI.toast(rep.error, 'error'); return; }
       if (rep.isConstancia) rep.folio = DB.nextFolio('folioConstancia', 'C-'); // consume el folio
       EXP.report(rep, b.dataset.x);
+      L.log('Reportes', 'Descarga', `${rep.title}${rep.folio ? ' ' + rep.folio : ''} en ${b.dataset.x.toUpperCase()}`);
     });
   }
 

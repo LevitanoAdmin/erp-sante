@@ -9,6 +9,7 @@
     finanzas: ModFinanzas,
     calendario: ModCalendario,
     reportes: ModReportes,
+    historial: ModHistorial,
     configuracion: ModConfig
   };
   const view = document.getElementById('view');
@@ -49,7 +50,7 @@
   window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
 
   const hadData = DB.init();
-  if (!hadData) SEED.load(); // primera vez: carga datos de demostración para probar
+  if (!hadData) { SEED.load(); L.log('Configuración', 'Alta', 'Se cargaron los datos de demostración'); } // primera vez: carga datos de demostración para probar
   document.getElementById('storageInfo').textContent = DB.isMemoryOnly()
     ? 'Sin almacenamiento: los datos se perderán al cerrar'
     : 'Datos guardados en este navegador';

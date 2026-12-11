@@ -65,6 +65,7 @@ const ModFinanzas = (() => {
         const f = DB.get('finanzas', b.dataset.del);
         UI.confirm(`¿Eliminar el ${f.tipo} <b>${U.esc(f.concepto || '')}</b> por ${U.money(f.monto)}?${f.pedidoId ? '<br><br>Este pago está ligado a un pedido; su saldo volverá a aumentar.' : ''}`, () => {
           DB.remove('finanzas', f.id);
+          L.log('Finanzas', 'Baja', `${f.tipo === 'ingreso' ? 'Ingreso' : 'Egreso'} "${f.concepto || ''}" por ${U.money(f.monto)} eliminado`);
           UI.toast('Movimiento eliminado');
         });
       }
@@ -79,7 +80,7 @@ const ModFinanzas = (() => {
       { name: 'monto', label: 'Monto', type: 'number', step: '0.01', min: 0, required: true },
       { name: 'fecha', label: 'Fecha', type: 'date', required: true },
       { name: 'metodo', label: 'Método de pago', type: 'select', options: L.METODOS_PAGO },
-      { name: 'clienteId', label: t === 'ingreso' ? 'Cliente (opcional)' : 'Cliente relacionado (opcional)', type: 'select', placeholder: 'Ninguno', options: DB.all('clientes').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es')).map(c => ({ value: c.id, label: c.nombre })) },
+      { name: 'clienteId', label: t === 'ingreso' ? 'Cliente (opcional)' : 'Cliente relacionado (opcional)', type: 'select', placeholder: 'Ninguno', options: L.clientesActivos(rec && rec.clienteId).map(c => ({ value: c.id, label: c.nombre })) },
       { name: 'referencia', label: 'Referencia / factura' },
       { name: 'notas', label: 'Notas', type: 'textarea', full: true }
     ];
@@ -93,6 +94,7 @@ const ModFinanzas = (() => {
         o.tipo = t;
         if (rec) o.id = rec.id;
         DB.save('finanzas', o);
+        L.log('Finanzas', rec ? 'Cambio' : 'Alta', `${t === 'ingreso' ? 'Ingreso' : 'Egreso'} "${o.concepto}" por ${U.money(o.monto)}${rec ? ' modificado' : ' registrado'}`);
         UI.toast('Movimiento guardado');
       }
     });

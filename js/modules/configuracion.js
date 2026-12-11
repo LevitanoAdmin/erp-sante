@@ -14,7 +14,7 @@ const ModConfig = (() => {
   function render(view) {
     UI.setActions('');
     const c = DB.config();
-    const counts = DB.COLS.map(k => `${k}: ${DB.all(k).length}`).join(' · ');
+    const counts = DB.COLS.filter(k => k !== 'historial').map(k => `${k}: ${DB.all(k).length}`).join(' · ');
     view.innerHTML = `
       <div class="grid grid-2">
         <section class="card">
@@ -48,6 +48,7 @@ const ModConfig = (() => {
       const o = UI.read(e.target, fields);
       o.rfc = (o.rfc || '').toUpperCase();
       DB.setConfig(o);
+      L.log('Configuración', 'Cambio', 'Datos de la empresa actualizados');
       UI.toast('Datos de la empresa guardados');
     });
     view.querySelector('[data-backup]').onclick = () => {
@@ -60,7 +61,7 @@ const ModConfig = (() => {
       const reader = new FileReader();
       reader.onload = () => {
         UI.confirm('Restaurar este respaldo <b>reemplazará todos los datos actuales</b>. ¿Continuar?', () => {
-          try { DB.importJSON(reader.result); UI.toast('Respaldo restaurado'); }
+          try { DB.importJSON(reader.result); L.log('Configuración', 'Restauración', 'Se restauró un respaldo: ' + f.name); UI.toast('Respaldo restaurado'); }
           catch (err) { UI.toast(err.message || 'Archivo inválido', 'error'); }
         }, { yesText: 'Restaurar', danger: false });
       };
@@ -69,10 +70,12 @@ const ModConfig = (() => {
     };
     view.querySelector('[data-demo]').onclick = () => UI.confirm('Esto <b>reemplaza todos los datos actuales</b> por datos de ejemplo. ¿Continuar?', () => {
       SEED.load();
+      L.log('Configuración', 'Alta', 'Se cargaron los datos de demostración');
       UI.toast('Datos de demostración cargados');
     }, { yesText: 'Cargar demo', danger: false });
     view.querySelector('[data-wipe]').onclick = () => UI.confirm('Se borrarán <b>todos</b> los clientes, productos, pedidos, inventario, finanzas y eventos. Descarga un respaldo antes si lo necesitas.', () => {
       DB.reset();
+      L.log('Configuración', 'Baja', 'Se borraron todos los datos del sistema');
       UI.toast('Datos borrados');
     }, { yesText: 'Borrar todo' });
   }

@@ -12,7 +12,7 @@
  */
 const DB = (() => {
   const KEY = 'erp_data_v1';
-  const COLS = ['clientes', 'productos', 'inventario', 'pedidos', 'finanzas', 'eventos'];
+  const COLS = ['clientes', 'productos', 'inventario', 'pedidos', 'finanzas', 'eventos', 'historial'];
   const DEFAULT_CONFIG = {
     empresa: 'Mi Empresa',
     rfc: '',

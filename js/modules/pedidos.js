@@ -35,7 +35,7 @@ const ModPedidos = (() => {
       rows = rows.filter(p => U.matches(p, state.q, ['folio', p => L.clienteNombre(p.clienteId), 'notas']));
       view.querySelector('[data-list]').innerHTML = UI.table([
         { label: 'Folio', cls: 'nowrap', get: p => `<b>${U.esc(p.folio)}</b>` },
-        { label: 'Cliente', get: p => U.esc(L.clienteNombre(p.clienteId)) },
+        { label: 'Cliente', get: p => { const c = DB.get('clientes', p.clienteId); return U.esc(L.clienteNombre(p.clienteId)) + (c && c.eliminado ? ' <span class="sub">(eliminado)</span>' : ''); } },
         { label: 'Fecha', cls: 'nowrap', get: p => U.fdate(p.fecha) },
         { label: 'Entrega', cls: 'nowrap', get: p => U.fdate(p.fechaEntrega) },
         { label: 'Estado', get: p => UI.badge(L.ESTADOS_PEDIDO[p.estado].label, L.ESTADOS_PEDIDO[p.estado].cls) },
@@ -73,7 +73,7 @@ const ModPedidos = (() => {
   }
 
   function edit(rec) {
-    const clientes = DB.all('clientes').sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    const clientes = L.clientesActivos(rec && rec.clienteId);
     if (!clientes.length) { UI.toast('Primero registra al menos un cliente', 'error'); return; }
     const prods = DB.all('productos').filter(p => p.activo !== false || (rec && (rec.items || []).some(i => i.productoId === p.id)))
       .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
@@ -154,8 +154,13 @@ const ModPedidos = (() => {
         }
         if (rec) { o.id = rec.id; o.folio = rec.folio; }
         else o.folio = DB.nextFolio('folioPedido', 'P-');
+        const antes = rec ? rec.estado : null;
         const saved = DB.save('pedidos', o);
         L.syncInventarioPedido(saved);
+        const tot = U.money(L.totales(saved).total);
+        L.log('Pedidos', rec ? 'Cambio' : 'Alta', rec
+          ? `Pedido ${saved.folio} modificado (${L.clienteNombre(saved.clienteId)}, ${tot}${antes !== saved.estado ? ', estado: ' + L.ESTADOS_PEDIDO[antes].label + ' a ' + L.ESTADOS_PEDIDO[saved.estado].label : ''})`
+          : `Pedido ${saved.folio} creado para ${L.clienteNombre(saved.clienteId)} por ${tot}`);
         UI.toast(rec ? 'Pedido actualizado' : 'Pedido ' + saved.folio + ' creado');
       }
     });
@@ -215,6 +220,8 @@ const ModPedidos = (() => {
           ...o, tipo: 'ingreso', categoria: o.monto + 0.005 < saldo ? 'Anticipo de pedido' : 'Ventas',
           concepto: 'Pago pedido ' + p.folio, clienteId: p.clienteId, pedidoId: p.id
         });
+        const resta = U.round2(saldo - o.monto);
+        L.log('Pedidos', 'Pago', `Pago de ${U.money(o.monto)} al pedido ${p.folio} (${L.clienteNombre(p.clienteId)}, ${o.metodo})${resta > 0 ? ', saldo restante ' + U.money(resta) : ', pedido liquidado'}`);
         UI.toast('Pago registrado');
       }
     });
@@ -225,6 +232,7 @@ const ModPedidos = (() => {
     if (n) { UI.toast(`El pedido ${p.folio} tiene ${n} pago(s) registrados. Cámbialo a "Cancelado" o elimina primero los pagos en Finanzas.`, 'error'); return; }
     UI.confirm(`¿Eliminar el pedido <b>${U.esc(p.folio)}</b>? Si estaba entregado, se regresará el inventario.`, () => {
       L.eliminarPedido(p.id);
+      L.log('Pedidos', 'Baja', `Pedido ${p.folio} eliminado (${L.clienteNombre(p.clienteId)}, ${U.money(L.totales(p).total)})`);
       UI.toast('Pedido eliminado');
     });
   }

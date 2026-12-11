@@ -12,6 +12,23 @@ const L = {
   METODOS_PAGO: ['Efectivo', 'Transferencia', 'Tarjeta', 'Cheque', 'Otro'],
   TIPOS_EVENTO: ['Reunión', 'Entrega', 'Pago programado', 'Cobro', 'Recordatorio', 'Otro'],
 
+  // ----- Historial (bitácora de acciones) -----
+  log(modulo, accion, detalle) {
+    DB.save('historial', { fecha: new Date().toISOString(), modulo, accion, detalle });
+  },
+
+  // ----- Clientes -----
+  // Los clientes eliminados se conservan marcados (eliminado: true) para no perder
+  // su historial de pedidos, pagos y constancias.
+  clientesActivos(incluirId) {
+    return DB.all('clientes')
+      .filter(c => !c.eliminado || c.id === incluirId)
+      .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+  },
+  saldoCliente(id) {
+    return U.round2(U.sum(DB.where('pedidos', p => p.clienteId === id && p.estado !== 'cancelado'), p => Math.max(0, L.saldo(p))));
+  },
+
   // ----- Inventario -----
   stock(productoId) {
     return U.sum(DB.where('inventario', m => m.productoId === productoId), m => L.signed(m));

@@ -132,7 +132,7 @@ const UI = {
    * Fábrica de módulos CRUD (altas, bajas y cambios) para catálogos simples.
    */
   crud(cfg) {
-    const state = { q: '', filter: '' };
+    const state = { q: '', filter: (cfg.filter && cfg.filter.default) || '' };
     const mod = {
       title: cfg.title,
       render(view) {
@@ -155,7 +155,7 @@ const UI = {
           if (cfg.sort) rows.sort(cfg.sort);
           view.querySelector('[data-list]').innerHTML = UI.table(cfg.columns, rows, {
             empty: state.q ? 'Sin resultados para la búsqueda' : `Aún no hay ${cfg.title.toLowerCase()}. Usa "+ Nuevo ${cfg.singular}".`,
-            actions: r => `${cfg.rowActions ? cfg.rowActions(r) : ''}<button class="btn sm" data-edit="${U.esc(r.id)}">Editar</button> <button class="btn sm ghost" data-del="${U.esc(r.id)}" style="color:var(--danger)">Eliminar</button>`
+            actions: r => cfg.actions ? cfg.actions(r) : `${cfg.rowActions ? cfg.rowActions(r) : ''}<button class="btn sm" data-edit="${U.esc(r.id)}">Editar</button> <button class="btn sm ghost" data-del="${U.esc(r.id)}" style="color:var(--danger)">Eliminar</button>`
           });
         };
         draw();
@@ -183,7 +183,8 @@ const UI = {
               if (err) { UI.toast(err, 'error'); return false; }
             }
             if (cfg.beforeSave) obj = cfg.beforeSave(obj, rec);
-            DB.save(cfg.col, obj);
+            const saved = DB.save(cfg.col, obj);
+            L.log(cfg.title, rec ? 'Cambio' : 'Alta', `${cfg.singular[0].toUpperCase() + cfg.singular.slice(1)} "${cfg.label(saved)}" ${rec ? 'modificado' : 'registrado'}`);
             UI.toast(rec ? 'Cambios guardados' : cfg.singular[0].toUpperCase() + cfg.singular.slice(1) + ' registrado');
           }
         });
@@ -192,9 +193,14 @@ const UI = {
         const rec = DB.get(cfg.col, id);
         const blocker = cfg.canDelete ? cfg.canDelete(rec) : null;
         if (blocker) { UI.toast(blocker, 'error'); return; }
-        UI.confirm(`¿Eliminar <b>${U.esc(cfg.label(rec))}</b>? Esta acción no se puede deshacer.`, () => {
-          if (cfg.onDelete) cfg.onDelete(rec); else DB.remove(cfg.col, id);
-          UI.toast('Registro eliminado');
+        const msg = cfg.confirmText ? cfg.confirmText(rec) : `¿Eliminar <b>${U.esc(cfg.label(rec))}</b>? Esta acción no se puede deshacer.`;
+        UI.confirm(msg, () => {
+          const detalle = cfg.deleteLog ? cfg.deleteLog(rec) : `${cfg.singular[0].toUpperCase() + cfg.singular.slice(1)} "${cfg.label(rec)}" eliminado`;
+          DB.transaction(() => {
+            if (cfg.onDelete) cfg.onDelete(rec); else DB.remove(cfg.col, id);
+            L.log(cfg.title, 'Baja', detalle);
+          });
+          UI.toast(cfg.singular[0].toUpperCase() + cfg.singular.slice(1) + ' eliminado');
         });
       },
       exportar() {

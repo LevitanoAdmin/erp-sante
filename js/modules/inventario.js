@@ -88,6 +88,7 @@ const ModInventario = (() => {
         const m = DB.get('inventario', t.dataset.del);
         UI.confirm(`¿Eliminar el movimiento de <b>${U.esc(L.productoNombre(m.productoId))}</b> (${U.num(L.signed(m))})?`, () => {
           DB.remove('inventario', m.id);
+          L.log('Inventario', 'Baja', `Movimiento eliminado: ${TIPOS[m.tipo].label} de ${U.num(Math.abs(m.cantidad))} ${L.productoNombre(m.productoId)}`);
           UI.toast('Movimiento eliminado');
         });
       }
@@ -120,6 +121,7 @@ const ModInventario = (() => {
         }
         if (rec) o.id = rec.id;
         DB.save('inventario', o);
+        L.log('Inventario', rec ? 'Cambio' : 'Alta', `${TIPOS[o.tipo].label} de ${U.num(Math.abs(o.cantidad))} ${L.productoNombre(o.productoId)}${o.motivo ? ' (' + o.motivo + ')' : ''}${rec ? ' modificada' : ''}`);
         UI.toast('Movimiento guardado');
       }
     });

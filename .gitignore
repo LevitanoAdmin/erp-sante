@@ -1,0 +1,8 @@
+# Llaves de Firebase (no subir a GitHub)
+js/firebase-config.js
+
+# Sistema
+.DS_Store
+Thumbs.db
+node_modules/
+*.log

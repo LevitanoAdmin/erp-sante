@@ -56,8 +56,8 @@ const ModClientes = UI.crud({
   },
 
   actions(r) {
-    if (r.eliminado) return `<button class="btn sm" data-restore="${U.esc(r.id)}">Restaurar</button>`;
-    return `<button class="btn sm" data-edit="${U.esc(r.id)}">Editar</button> <button class="btn sm ghost" data-del="${U.esc(r.id)}" style="color:var(--danger)">Eliminar</button>`;
+    if (r.eliminado) return `<div class="row-actions"><button class="btn sm" data-restore="${U.esc(r.id)}">Restaurar</button></div>`;
+    return `<div class="row-actions"><button class="btn sm" data-edit="${U.esc(r.id)}">Editar</button><button class="btn sm danger-text" data-del="${U.esc(r.id)}">Eliminar</button></div>`;
   },
   onRowClick(e) {
     const b = e.target.closest('[data-restore]');

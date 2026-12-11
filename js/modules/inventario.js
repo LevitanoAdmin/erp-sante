@@ -52,7 +52,7 @@ const ModInventario = (() => {
           } }
         ], rows, {
           empty: 'No hay productos inventariables. Da de alta productos tipo "Producto".',
-          actions: p => `<button class="btn sm" data-in="${p.id}">+ Entrada</button> <button class="btn sm" data-out="${p.id}">- Salida</button>`
+          actions: p => `<div class="row-actions"><button class="btn sm" data-in="${p.id}">+ Entrada</button><button class="btn sm" data-out="${p.id}">- Salida</button></div>`
         });
       } else {
         let rows = DB.all('inventario').sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.createdAt || '').localeCompare(a.createdAt || ''));
@@ -68,7 +68,7 @@ const ModInventario = (() => {
           empty: 'Sin movimientos registrados',
           actions: m => m.auto
             ? '<span class="sub">Se edita desde el pedido</span>'
-            : `<button class="btn sm" data-edit="${m.id}">Editar</button> <button class="btn sm ghost" style="color:var(--danger)" data-del="${m.id}">Eliminar</button>`
+            : `<div class="row-actions"><button class="btn sm" data-edit="${m.id}">Editar</button><button class="btn sm danger-text" data-del="${m.id}">Eliminar</button></div>`
         });
       }
     };

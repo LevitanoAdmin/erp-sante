@@ -155,7 +155,7 @@ const UI = {
           if (cfg.sort) rows.sort(cfg.sort);
           view.querySelector('[data-list]').innerHTML = UI.table(cfg.columns, rows, {
             empty: state.q ? 'Sin resultados para la búsqueda' : `Aún no hay ${cfg.title.toLowerCase()}. Usa "+ Nuevo ${cfg.singular}".`,
-            actions: r => cfg.actions ? cfg.actions(r) : `${cfg.rowActions ? cfg.rowActions(r) : ''}<button class="btn sm" data-edit="${U.esc(r.id)}">Editar</button> <button class="btn sm ghost" data-del="${U.esc(r.id)}" style="color:var(--danger)">Eliminar</button>`
+            actions: r => cfg.actions ? cfg.actions(r) : `<div class="row-actions">${cfg.rowActions ? cfg.rowActions(r) : ''}<button class="btn sm" data-edit="${U.esc(r.id)}">Editar</button><button class="btn sm danger-text" data-del="${U.esc(r.id)}">Eliminar</button></div>`
           });
         };
         draw();

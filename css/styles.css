@@ -237,3 +237,11 @@ tfoot td { font-weight: 700; background: #faf8f6; }
   .topbar-actions { width: 100%; }
   .topbar-actions .btn { flex: 1 1 auto; }
 }
+
+/* Botones de acción en tablas: se acomodan en dos filas si no caben */
+.row-actions { display: grid; grid-template-columns: repeat(2, max-content); gap: 4px; justify-content: end; }
+.row-actions .btn { width: 100%; }
+td.actions { white-space: normal; }
+.btn.danger-text { color: var(--danger); border-color: #ecc9d4; }
+.btn.danger-text:hover { background: var(--danger-soft); }
+@media (max-width: 600px) { .row-actions { justify-content: start; } }

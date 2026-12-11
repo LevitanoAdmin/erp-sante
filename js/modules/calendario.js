@@ -7,7 +7,7 @@ const ModCalendario = (() => {
   function itemsFor(from, to) {
     const out = {};
     const add = (d, it) => { (out[d] = out[d] || []).push(it); };
-    if (state.show.pedido) DB.where('pedidos', p => p.estado !== 'cancelado' && U.inRange(p.fechaEntrega, from, to))
+    if (state.show.pedido) DB.where('pedidos', p => !p.eliminado && p.estado !== 'cancelado' && U.inRange(p.fechaEntrega, from, to))
       .forEach(p => add(p.fechaEntrega, { kind: 'pedido', text: `${p.folio} · ${L.clienteNombre(p.clienteId)}`, sub: `Entrega · ${L.ESTADOS_PEDIDO[p.estado].label} · ${U.money(L.totales(p).total)}`, id: p.id }));
     DB.where('finanzas', f => U.inRange(f.fecha, from, to) && state.show[f.tipo])
       .forEach(f => add(f.fecha, { kind: f.tipo, text: `${f.tipo === 'ingreso' ? '+' : '-'}${U.money(f.monto)} ${f.concepto || ''}`, sub: f.categoria || '', id: f.id }));
@@ -33,7 +33,7 @@ const ModCalendario = (() => {
 
     const mFrom = U.ymd(first), mTo = U.lastOfMonth(mFrom);
     const r = L.resumen(mFrom, mTo);
-    const entregas = DB.where('pedidos', p => p.estado !== 'cancelado' && U.inRange(p.fechaEntrega, mFrom, mTo)).length;
+    const entregas = DB.where('pedidos', p => !p.eliminado && p.estado !== 'cancelado' && U.inRange(p.fechaEntrega, mFrom, mTo)).length;
 
     view.innerHTML = `
       <div class="kpis">

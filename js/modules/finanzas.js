@@ -47,7 +47,7 @@ const ModFinanzas = (() => {
         { label: 'Monto', num: true, get: f => `<b class="${f.tipo === 'ingreso' ? 'up' : 'down'}">${f.tipo === 'egreso' ? '-' : ''}${U.money(f.monto)}</b>` }
       ], rows, {
         empty: 'Sin movimientos en este periodo',
-        actions: f => `<button class="btn sm" data-edit="${f.id}">Editar</button> <button class="btn sm ghost" style="color:var(--danger)" data-del="${f.id}">Eliminar</button>`,
+        actions: f => `<div class="row-actions"><button class="btn sm" data-edit="${f.id}">Editar</button><button class="btn sm danger-text" data-del="${f.id}">Eliminar</button></div>`,
         foot: `<td colspan="4" class="right">Ingresos ${U.money(tIn)} · Egresos ${U.money(tOut)} · Neto</td><td class="num">${U.money(tIn - tOut)}</td><td></td>`
       });
     };

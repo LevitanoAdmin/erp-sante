@@ -20,7 +20,7 @@ const ModDashboard = (() => {
       const p = (a - b) / Math.abs(b) * 100;
       return `<span class="${p >= 0 ? 'up' : 'down'}">${p >= 0 ? '+' : ''}${U.num(p, 1)}%</span> vs. mes anterior`;
     };
-    const activos = DB.where('pedidos', p => p.estado === 'pendiente' || p.estado === 'en_proceso');
+    const activos = DB.where('pedidos', p => !p.eliminado && (p.estado === 'pendiente' || p.estado === 'en_proceso'));
     const bajos = L.stockBajo();
     const proximas = activos.filter(p => p.fechaEntrega >= T && p.fechaEntrega <= U.addDays(T, 14)).sort((a, b) => a.fechaEntrega.localeCompare(b.fechaEntrega));
     const vencidas = activos.filter(p => p.fechaEntrega < T);

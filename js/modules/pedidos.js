@@ -7,7 +7,7 @@ const ModPedidos = (() => {
     document.querySelector('#pageActions [data-new]').onclick = () => edit();
     document.querySelector('#pageActions [data-exp]').onclick = exportar;
 
-    const all = DB.all('pedidos');
+    const all = DB.where('pedidos', p => !p.eliminado);
     const activos = all.filter(p => p.estado === 'pendiente' || p.estado === 'en_proceso');
     const mes = U.monthKey(U.today());
     const delMes = all.filter(p => U.monthKey(p.fecha) === mes && p.estado !== 'cancelado');
@@ -23,6 +23,7 @@ const ModPedidos = (() => {
           <input type="search" class="grow" placeholder="Buscar por folio o cliente..." value="${U.esc(state.q)}" data-q>
           <select data-estado style="width:auto">
             <option value="">Todos los estados</option>
+            <option value="__eliminados" ${state.estado === '__eliminados' ? 'selected' : ''}>Eliminados (liquidados)</option>
             ${Object.entries(L.ESTADOS_PEDIDO).map(([k, v]) => `<option value="${k}" ${state.estado === k ? 'selected' : ''}>${v.label}</option>`).join('')}
           </select>
         </div>
@@ -31,7 +32,8 @@ const ModPedidos = (() => {
 
     const draw = () => {
       let rows = DB.all('pedidos').sort((a, b) => b.fecha.localeCompare(a.fecha) || b.folio.localeCompare(a.folio));
-      if (state.estado) rows = rows.filter(p => p.estado === state.estado);
+      rows = state.estado === '__eliminados' ? rows.filter(p => p.eliminado) : rows.filter(p => !p.eliminado);
+      if (state.estado && state.estado !== '__eliminados') rows = rows.filter(p => p.estado === state.estado);
       rows = rows.filter(p => U.matches(p, state.q, ['folio', p => L.clienteNombre(p.clienteId), 'notas']));
       view.querySelector('[data-list]').innerHTML = UI.table([
         { label: 'Folio', cls: 'nowrap', get: p => `<b>${U.esc(p.folio)}</b>` },
@@ -44,7 +46,9 @@ const ModPedidos = (() => {
         { label: 'Pago', get: p => { const e = L.estadoPago(p); return UI.badge(e.label, e.cls); } }
       ], rows, {
         empty: state.q || state.estado ? 'Sin resultados' : 'Aún no hay pedidos. Usa "+ Nuevo pedido".',
-        actions: p => `<button class="btn sm" data-pay="${p.id}">Pago</button> <button class="btn sm" data-pdf="${p.id}">PDF</button> <button class="btn sm" data-edit="${p.id}">Editar</button> <button class="btn sm ghost" style="color:var(--danger)" data-del="${p.id}">Eliminar</button>`
+        actions: p => p.eliminado
+          ? `<div class="row-actions"><button class="btn sm" data-pdf="${p.id}">PDF</button><button class="btn sm" data-restore="${p.id}">Restaurar</button></div>`
+          : `<div class="row-actions"><button class="btn sm" data-pay="${p.id}">Pago</button><button class="btn sm" data-pdf="${p.id}">PDF</button><button class="btn sm" data-edit="${p.id}">Editar</button><button class="btn sm danger-text" data-del="${p.id}">Eliminar</button></div>`
       });
     };
     draw();
@@ -58,6 +62,14 @@ const ModPedidos = (() => {
       if (b.dataset.pay) pago(DB.get('pedidos', b.dataset.pay));
       if (b.dataset.pdf) pdf(DB.get('pedidos', b.dataset.pdf));
       if (b.dataset.del) del(DB.get('pedidos', b.dataset.del));
+      if (b.dataset.restore) {
+        const p = DB.get('pedidos', b.dataset.restore);
+        DB.transaction(() => {
+          DB.save('pedidos', { id: p.id, eliminado: false, eliminadoEn: '' });
+          L.log('Pedidos', 'Restauración', `Pedido ${p.folio} restaurado (${L.clienteNombre(p.clienteId)})`);
+        });
+        UI.toast('Pedido ' + p.folio + ' restaurado');
+      }
     });
   }
 
@@ -228,11 +240,28 @@ const ModPedidos = (() => {
   }
 
   function del(p) {
-    const n = DB.where('finanzas', f => f.pedidoId === p.id).length;
-    if (n) { UI.toast(`El pedido ${p.folio} tiene ${n} pago(s) registrados. Cámbialo a "Cancelado" o elimina primero los pagos en Finanzas.`, 'error'); return; }
+    const n = DB.where('finanzas', f => f.pedidoId === p.id && f.tipo === 'ingreso').length;
+    const saldo = L.saldo(p);
+    if (n && saldo > 0.005 && p.estado !== 'cancelado') {
+      UI.toast(`No se puede eliminar: el pedido ${p.folio} tiene un saldo pendiente de ${U.money(saldo)}. Registra el pago restante o cámbialo a "Cancelado".`, 'error');
+      return;
+    }
+    if (n) {
+      // Pedido con pagos y sin saldo: se quita de la lista pero se conserva para reportes y constancias
+      UI.confirm(`¿Eliminar el pedido <b>${U.esc(p.folio)}</b> de ${U.esc(L.clienteNombre(p.clienteId))}?<br><br>Sus ${n} pago(s) por ${U.money(L.pagado(p.id))} se conservan en Finanzas, reportes y constancias. La acción queda en el Historial y podrás restaurarlo desde el filtro "Eliminados".`, () => {
+        DB.transaction(() => {
+          DB.save('pedidos', { id: p.id, eliminado: true, eliminadoEn: new Date().toISOString() });
+          L.log('Pedidos', 'Baja', `Pedido ${p.folio} eliminado (${L.clienteNombre(p.clienteId)}, ${U.money(L.totales(p).total)}, ${U.money(L.pagado(p.id))} pagado, sin saldo pendiente)`);
+        });
+        UI.toast('Pedido eliminado');
+      });
+      return;
+    }
     UI.confirm(`¿Eliminar el pedido <b>${U.esc(p.folio)}</b>? Si estaba entregado, se regresará el inventario.`, () => {
-      L.eliminarPedido(p.id);
-      L.log('Pedidos', 'Baja', `Pedido ${p.folio} eliminado (${L.clienteNombre(p.clienteId)}, ${U.money(L.totales(p).total)})`);
+      DB.transaction(() => {
+        L.eliminarPedido(p.id);
+        L.log('Pedidos', 'Baja', `Pedido ${p.folio} eliminado (${L.clienteNombre(p.clienteId)}, ${U.money(L.totales(p).total)}, sin pagos)`);
+      });
       UI.toast('Pedido eliminado');
     });
   }
